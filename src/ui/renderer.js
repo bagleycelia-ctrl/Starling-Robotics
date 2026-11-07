@@ -205,61 +205,125 @@
     statusOutput.innerHTML = '';
   }
 
-  function setButtons(enabled) {
-    document.getElementById('btn-run').disabled    = !enabled;
-    document.getElementById('btn-upload').disabled = !enabled;
-    document.getElementById('btn-ports').disabled  = !enabled;
+  // Arduino Nano, new bootloader (fixed — no board picker)
+  var FQBN = 'arduino:avr:nano:cpu=atmega328';
+
+  var btnRun    = document.getElementById('btn-run');
+  var btnUpload = document.getElementById('btn-upload');
+  var btnPorts  = document.getElementById('btn-ports');
+  var btnAbort  = document.getElementById('btn-abort');
+  var portSelect = document.getElementById('port-select');
+
+  var busy = false;
+
+  // Upload is only clickable when a port is selected and nothing else is running.
+  function updateButtons() {
+    btnRun.disabled    = busy;
+    btnPorts.disabled  = busy;
+    portSelect.disabled = busy;
+    btnUpload.disabled = busy || !portSelect.value;
+    btnUpload.title = portSelect.value ? '' : 'No car detected. Plug in the car and click "Detect Ports".';
   }
+
+  function setButtons(enabled) {
+    busy = !enabled;
+    updateButtons();
+  }
+
+  portSelect.addEventListener('change', updateButtons);
 
   // ── Port detection ──────────────────────────────────────────────────────────
 
-  var portSelect = document.getElementById('port-select');
-
-  async function refreshPorts() {
-    setButtons(false);
-    clearStatus();
-    log('<span class="status-info"><span class="spinner"></span>Scanning for Arduino boards…</span>');
-
-    var result;
-    try {
-      var timeout = new Promise(function (_, reject) {
-        setTimeout(function () { reject(new Error('Scan timed out after 5 seconds.')); }, 5000);
-      });
-      result = await Promise.race([window.electronAPI.getPorts(), timeout]);
-    } catch (e) {
-      log('<span class="status-error">⚠ Port scan error: ' + escHtml(e.message) + '</span>');
-      setButtons(true);
-      return;
-    }
-
-    if (!result.ok) {
-      log('<span class="status-error">⚠ Could not list ports: ' + escHtml(result.error) + '</span>');
-      log('<span class="status-warn">Make sure Arduino CLI is installed and in your PATH.<br>'
-        + 'Install: <code>brew install arduino-cli</code> or visit arduino.cc/en/software</span>');
-      setButtons(true);
-      return;
-    }
-
-    // Rebuild dropdown
-    portSelect.innerHTML = '<option value="">-- select port --</option>';
-    result.ports.forEach(function (p) {
-      var opt = document.createElement('option');
-      opt.value = p.address;
-      opt.textContent = p.address + (p.label ? '  (' + p.label + ')' : '');
-      portSelect.appendChild(opt);
+  // Pick the port most likely to be the car: a USB serial adapter
+  // (e.g. /dev/cu.usbserial-1420, cu.wchusbserial…), never Bluetooth/debug ports.
+  function pickPort(ports) {
+    var serial = ports.filter(function (p) {
+      return p.usb && /serial/i.test(p.address + ' ' + (p.label || ''));
     });
-
-    if (result.ports.length === 0) {
-      log('<span class="status-warn">No Arduino boards detected. Plug in your Arduino Nano and try again.</span>');
-    } else {
-      portSelect.value = result.ports[0].address; // auto-select first
-      log('<span class="status-ok">✔ Found ' + result.ports.length + ' port(s). Selected: ' + escHtml(result.ports[0].address) + '</span>');
-    }
-
-    setButtons(true);
+    if (serial.length) return serial[0].address;
+    var usb = ports.filter(function (p) { return p.usb; });
+    if (usb.length) return usb[0].address;
+    return '';
   }
 
-  document.getElementById('btn-ports').addEventListener('click', refreshPorts);
+  var lastPortKey = '';
+  var scanning = false;
+
+  // quiet = background re-scan: no log output, doesn't lock the buttons.
+  async function refreshPorts(quiet) {
+    if (scanning) return;
+    scanning = true;
+    if (!quiet) {
+      setButtons(false);
+      clearStatus();
+      log('<span class="status-info"><span class="spinner"></span>Scanning for Arduino boards…</span>');
+    }
+
+    try {
+      var result;
+      try {
+        var timeout = new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error('Scan timed out after 5 seconds.')); }, 5000);
+        });
+        result = await Promise.race([window.electronAPI.getPorts(), timeout]);
+      } catch (e) {
+        if (!quiet) log('<span class="status-error">⚠ Port scan error: ' + escHtml(e.message) + '</span>');
+        return;
+      }
+
+      if (!result.ok) {
+        if (!quiet) {
+          log('<span class="status-error">⚠ Could not list ports: ' + escHtml(result.error) + '</span>');
+          log('<span class="status-warn">Make sure Arduino CLI is installed and in your PATH.<br>'
+            + 'Install: <code>brew install arduino-cli</code> or visit arduino.cc/en/software</span>');
+        }
+        return;
+      }
+
+      var ports = result.ports;
+      var key = ports.map(function (p) { return p.address; }).join('|');
+
+      // Only rebuild the dropdown when the set of ports actually changed,
+      // so a background scan doesn't disturb the user's selection.
+      if (key !== lastPortKey || !quiet) {
+        lastPortKey = key;
+        var previous = portSelect.value;
+
+        portSelect.innerHTML = '<option value="">-- select port --</option>';
+        ports.forEach(function (p) {
+          var opt = document.createElement('option');
+          opt.value = p.address;
+          opt.textContent = p.address + (p.label ? '  (' + p.label + ')' : '');
+          portSelect.appendChild(opt);
+        });
+
+        var stillThere = ports.some(function (p) { return p.address === previous; });
+        portSelect.value = stillThere ? previous : pickPort(ports);
+      }
+
+      if (!quiet) {
+        if (ports.length === 0) {
+          log('<span class="status-warn">No Arduino boards detected. Plug in your car and click "Detect Ports".</span>');
+        } else if (!portSelect.value) {
+          log('<span class="status-warn">Found ' + ports.length + ' port(s), but none look like the car. '
+            + 'Plug in the car, or choose a port from the list.</span>');
+        } else {
+          log('<span class="status-ok">✔ Found ' + ports.length + ' port(s). Selected: ' + escHtml(portSelect.value) + '</span>');
+        }
+      }
+    } finally {
+      scanning = false;
+      if (!quiet) setButtons(true);
+      else updateButtons();
+    }
+  }
+
+  btnPorts.addEventListener('click', function () { refreshPorts(false); });
+
+  // Keep watching for the car being plugged in / unplugged.
+  setInterval(function () {
+    if (!busy) refreshPorts(true);
+  }, 4000);
 
   // ── Generate Code (code preview) ──────────────────────────────────────────
 
@@ -307,15 +371,26 @@
       return;
     }
 
-    var fqbn = document.getElementById('fqbn-select').value;
-
     setButtons(false);
+    btnUpload.style.display = 'none';
+    btnAbort.style.display = '';
+    btnAbort.disabled = false;
     clearStatus();
     log('<span class="status-info"><span class="spinner"></span>Compiling and uploading…</span>');
 
-    var result = await window.electronAPI.uploadToArduino({ ast: ast, port: port, fqbn: fqbn });
+    var result;
+    try {
+      result = await window.electronAPI.uploadToArduino({ ast: ast, port: port, fqbn: FQBN });
+    } catch (e) {
+      result = { ok: false, error: e.message };
+    }
 
-    if (result.ok) {
+    btnAbort.style.display = 'none';
+    btnUpload.style.display = '';
+
+    if (result.aborted) {
+      log('<span class="status-warn">■ Upload stopped. Check the port, then try again.</span>');
+    } else if (result.ok) {
       log('<span class="status-ok">✔ Upload complete! Your car is ready to run.</span>');
       if (result.message) {
         log('<span class="status-info">' + escHtml(result.message) + '</span>');
@@ -323,7 +398,7 @@
     } else {
       log('<span class="status-error">✖ Upload failed:</span>');
       log('<pre style="color:#ef9a9a;font-size:0.75rem">' + escHtml(result.error) + '</pre>');
-      log('<span class="status-warn">Tip: Check that the correct port and board variant are selected.</span>');
+      log('<span class="status-warn">Tip: Check that the correct port is selected.</span>');
     }
 
     setButtons(true);
@@ -339,6 +414,16 @@
       .replace(/"/g, '&quot;');
   }
 
-  // No auto-scan on startup — click "Detect Ports" to scan
+  // ── Stop Upload ─────────────────────────────────────────────────────────────
+
+  btnAbort.addEventListener('click', function () {
+    btnAbort.disabled = true;
+    log('<span class="status-info">Stopping…</span>');
+    window.electronAPI.abortUpload();
+  });
+
+  // Scan for the car as soon as the app opens
+  updateButtons();
+  refreshPorts(false);
 
 })();

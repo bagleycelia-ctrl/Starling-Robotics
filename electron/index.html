@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pathfinders Coding</title>
+  <title>Starling Robotics</title>
   <link rel="icon" href="assets/logo.png" />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,0..100,0..1,100..900&family=Karla:wght@500;600;700;800&display=swap" rel="stylesheet">
 
@@ -110,8 +110,9 @@
     #btn-run    { background: var(--teal-light); color: var(--teal-dark); }
     #btn-upload { background: var(--navy-soft); color: var(--cream-text); }
     #btn-ports  { background: var(--cream); color: var(--navy); font-size: 0.88rem; }
+    #btn-abort  { background: var(--status-error); color: var(--cream-text); }
 
-    #port-select, #fqbn-select {
+    #port-select {
       padding: 9px 16px;
       border-radius: 50px;
       background: var(--cream);
@@ -129,7 +130,7 @@
       flex-shrink: 1;
       min-width: 0;
     }
-    #port-select:focus, #fqbn-select:focus { box-shadow: inset 0 0 0 2px var(--teal); }
+    #port-select:focus { box-shadow: inset 0 0 0 2px var(--teal); }
 
     /* ── Main area ── */
     #main {
@@ -299,14 +300,8 @@
 
   <!-- Header / toolbar -->
   <div id="header">
-    <img id="logo" src="assets/logo.png" alt="Pathfinders logo" />
-    <h1>Pathfinders Coding</h1>
-
-    <select id="fqbn-select" title="Arduino board variant">
-      <option value="arduino:avr:nano:cpu=atmega328old">Nano (old bootloader)</option>
-      <option value="arduino:avr:nano:cpu=atmega328">Nano (new bootloader)</option>
-      <option value="arduino:avr:uno">Uno</option>
-    </select>
+    <img id="logo" src="assets/logo.png" alt="Starling Robotics logo" />
+    <h1>Starling Robotics</h1>
 
     <select id="port-select">
       <option value="">-- select port --</option>
@@ -315,6 +310,7 @@
     <button class="btn" id="btn-ports">Detect Ports</button>
     <button class="btn" id="btn-run">Generate Code</button>
     <button class="btn" id="btn-upload">Upload to Car</button>
+    <button class="btn" id="btn-abort" style="display:none">Stop Upload</button>
   </div>
 
   <!-- Main content -->

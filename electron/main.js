@@ -7,7 +7,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 850,
-    title: 'Pathfinders Coding',
+    title: 'Starling Robotics',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -54,6 +54,12 @@ ipcMain.handle('upload-to-arduino', async (event, { ast, port, fqbn }) => {
     const result = await uploader.upload(code, port, fqbn);
     return { ok: true, message: result };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: err.message, aborted: !!err.aborted };
   }
 });
+
+// Stop an in-progress compile/upload (e.g. stuck on the wrong port)
+ipcMain.handle('abort-upload', () => uploader.abortUpload());
+
+// Don't leave avrdude running and holding the serial port after quitting
+app.on('before-quit', () => { uploader.abortUpload(); });
