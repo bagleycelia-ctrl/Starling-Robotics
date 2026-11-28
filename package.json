@@ -5,15 +5,83 @@
   "description": "Block-based programming for Arduino robot car",
   "main": "electron/main.js",
   "scripts": {
-    "start": "node scripts/start.js"
+    "start": "node scripts/start.js",
+    "fetch-arduino-cli": "node scripts/fetch-arduino-cli.js",
+    "dist:mac": "node scripts/fetch-arduino-cli.js && electron-builder --mac",
+    "dist:win": "node scripts/fetch-arduino-cli.js && electron-builder --win",
+    "dist": "node scripts/fetch-arduino-cli.js && electron-builder --mac --win"
   },
   "devDependencies": {
-    "electron": "^28.3.3"
+    "electron": "^28.3.3",
+    "electron-builder": "26.18.0"
   },
   "dependencies": {
     "blockly": "^10.3.1"
   },
   "allowScripts": {
     "electron@28.3.3": true
+  },
+  "build": {
+    "appId": "com.starlingrobotics.app",
+    "productName": "Starling Robotics",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.education",
+      "icon": "electron/assets/logo.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extraResources": [
+        {
+          "from": "vendor/arduino-cli/darwin-${arch}",
+          "to": "arduino-cli",
+          "filter": [
+            "arduino-cli"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "electron/assets/logo.png",
+      "extraResources": [
+        {
+          "from": "vendor/arduino-cli/win32-${arch}",
+          "to": "arduino-cli",
+          "filter": [
+            "arduino-cli.exe"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Starling Robotics"
+    }
   }
 }

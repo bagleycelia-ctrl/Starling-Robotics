@@ -10,8 +10,18 @@ const execFileAsync = util.promisify(execFile);
 
 // ── Arduino CLI location ──────────────────────────────────────────────────────
 
+const EXE = process.platform === 'win32' ? 'arduino-cli.exe' : 'arduino-cli';
+
+// Copy bundled inside the packaged app (see scripts/fetch-arduino-cli.js),
+// or the vendor/ copy when running from source with `npm start`.
+const BUNDLED_PATHS = [
+  process.resourcesPath && path.join(process.resourcesPath, 'arduino-cli', EXE),
+  path.join(__dirname, '..', '..', 'vendor', 'arduino-cli', process.platform + '-' + process.arch, EXE),
+].filter((p) => p && fs.existsSync(p));
+
 // Checks these locations in order; falls back to PATH.
 const CANDIDATE_PATHS = [
+  ...BUNDLED_PATHS,
   '/usr/local/bin/arduino-cli',
   '/opt/homebrew/bin/arduino-cli',          // Apple Silicon Homebrew
   '/home/linuxbrew/.linuxbrew/bin/arduino-cli',
@@ -40,7 +50,7 @@ async function findCLI() {
     '  macOS:  brew install arduino-cli\n' +
     '  Linux:  curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh\n' +
     '  Windows: winget install ArduinoSA.CLI\n\n' +
-    'After installing, restart Starling Robotics.'
+    'After installing, restart the app.'
   );
 }
 
@@ -248,13 +258,26 @@ async function doUpload(job, code, port, fqbn) {
   const sketchDir = writeSketch(code);
 
   // ── 1. Ensure arduino:avr core is installed ─────────────────────────────
+  // On a brand-new computer this downloads the AVR compiler tools (~100 MB),
+  // which can take a few minutes; afterwards it's a quick local check.
+  let installed = false;
   try {
-    await run(job, cli, ['core', 'install', 'arduino:avr'], 120000);
+    const { stdout } = await run(job, cli, ['core', 'list', '--format', 'json'], 30000);
+    installed = /"arduino:avr"/.test(stdout);
   } catch (err) {
     if (err.aborted) throw err;
-    // Non-fatal if already installed; the error text says "already installed"
-    if (!(err.stderr || err.stdout || '').includes('already installed')) {
-      throw new Error('Failed to install arduino:avr core:\n' + (err.stderr || err.message));
+  }
+  if (!installed) {
+    try {
+      await run(job, cli, ['core', 'update-index'], 180000);
+      await run(job, cli, ['core', 'install', 'arduino:avr'], 900000);
+    } catch (err) {
+      if (err.aborted) throw err;
+      throw new Error(
+        'Could not download the Arduino tools (needed once, the first time you upload).\n' +
+        'Check your internet connection and try again.\n\n' +
+        (err.stderr || err.stdout || err.message)
+      );
     }
   }
 

@@ -377,6 +377,7 @@
     btnAbort.disabled = false;
     clearStatus();
     log('<span class="status-info"><span class="spinner"></span>Compiling and uploading…</span>');
+    log('<span class="status-info">(The very first upload on a computer can take a few minutes while it downloads the Arduino tools.)</span>');
 
     var result;
     try {
