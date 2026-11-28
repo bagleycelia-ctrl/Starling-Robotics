@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Starling Robotics</title>
-  <link rel="icon" href="assets/logo.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,0..100,0..1,100..900&family=Karla:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/mark.png" />
+  <link href="assets/fonts.css" rel="stylesheet">
 
   <!-- Blockly core and built-in blocks -->
   <script src="../node_modules/blockly/blockly_compressed.js"></script>
@@ -17,208 +17,202 @@
   <script src="../src/ui/toolbox.js"></script>
 
   <style>
+    /* Palette, type and motifs follow starlingrobotics.org */
     :root {
-      --gold-dark:  #C99A2E;
-      --gold:       #E9C258;
-      --gold-light: #F6E2A6;
-      --cream:      #FDF6E3;
-      --cream-text: #FFFDF6;
-      --teal-dark:  #1F6B78;
-      --teal:       #2F91A3;
-      --teal-light: #8AD0D8;
-      --teal-pale:  #DCEFF3;
-      --sky:        #DCEEF5;
-      --navy:       #204057;
-      --navy-soft:  #3C6178;
+      --bg:      #f6f7fc;   /* cool paper */
+      --surface: #ffffff;
+      --sim-bg:  #fbfbfe;
+      --grid:    #e6e9f5;
+      --line:    #dde1f0;
+      --ink:     #18244d;
+      --muted:   #535d80;
+      --navy:    #1b2a5c;
+      --on-navy: #f6f7fc;
+      --peri:    #6f82d2;
+      --peri-pale: #e9edfa;
+      --star:    #f6b432;
+      --star-ink:#7a5000;
 
-      /* Vintage-tinted status colours (muted sage / brick / ochre instead of stock
-         traffic-light green/red/orange) so status messages match the rest of the palette */
-      --status-ok:    #6E8F5C;
-      --status-error: #A9573D;
-      --status-warn:  #C1862F;
+      /* "car row" rainbow */
+      --c-red:#e8545a; --c-orange:#f39a3a; --c-yellow:#f4cf2f; --c-mint:#b6e3be;
+      --c-blue:#86c6ea; --c-purple:#9a83db; --c-pink:#f2b6d2;
+
+      --status-ok:    #2f7d4f;
+      --status-error: #c8404a;
+      --status-warn:  var(--navy);
+
+      --display: "Lexend", ui-rounded, "Segoe UI", system-ui, sans-serif;
+      --body:    "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono:    "JetBrains Mono", ui-monospace, Menlo, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* Fraunces variable-font axes tuned to echo the flyer's soft, bubbly slab-serif */
-    h1, .btn, .tab, .blocklyTreeLabel {
-      font-family: 'Fraunces', Georgia, serif;
-      font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 36;
-    }
-
     body {
-      font-family: 'Karla', 'Chalkboard SE', sans-serif;
-      background: var(--sky);
-      color: var(--navy);
+      font-family: var(--body);
+      background: var(--bg);
+      color: var(--ink);
       height: 100vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
+    button:focus-visible, select:focus-visible {
+      outline: 3px solid var(--star); outline-offset: 3px;
+    }
+
     /* ── Top bar ── */
     #header {
-      background: var(--gold);
-      padding: 12px 22px;
+      background: var(--surface);
+      padding: 10px 22px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px 14px;
-      box-shadow: 0 4px 14px rgba(190, 150, 60, 0.28);
+      gap: 10px 12px;
       flex-shrink: 0;
       z-index: 10;
       position: relative;
     }
 
-    #logo {
-      width: 46px;
-      height: 46px;
-      flex-shrink: 0;
-      border-radius: 50%;
-      object-fit: cover;
-      filter: drop-shadow(0 2px 3px rgba(120, 90, 20, 0.2));
+    .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; flex-shrink: 0; }
+    #logo { width: 44px; height: 47px; object-fit: contain; flex-shrink: 0; }
+    .wordmark { display: grid; line-height: 1; }
+    .wordmark b {
+      font-family: var(--display); font-weight: 600; font-size: 1.25rem;
+      letter-spacing: .14em; color: var(--navy);
+    }
+    .wordmark small {
+      font-family: var(--display); font-weight: 500; font-size: .62rem;
+      letter-spacing: .42em; color: var(--peri); margin-top: 5px;
     }
 
-    #header h1 {
-      font-weight: 700;
-      font-size: 1.6rem;
-      color: var(--cream-text);
-      text-shadow: 0 1px 2px rgba(150, 110, 30, 0.25);
-      margin-right: auto;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
+    /* Rainbow "car row" stripe under the header, as on the website */
+    .cars { display: flex; height: 6px; flex-shrink: 0; }
+    .cars span { flex: 1; }
+    .cars span:nth-child(1){background:var(--c-red)}   .cars span:nth-child(2){background:var(--c-orange)}
+    .cars span:nth-child(3){background:var(--c-yellow)}.cars span:nth-child(4){background:var(--c-mint)}
+    .cars span:nth-child(5){background:var(--c-blue)}  .cars span:nth-child(6){background:var(--c-purple)}
+    .cars span:nth-child(7){background:var(--c-pink)}
 
     .btn {
-      padding: 10px 24px;
-      border: none;
-      border-radius: 50px;
-      font-weight: 600;
-      font-size: 1rem;
+      font-family: var(--display);
+      font-weight: 500;
+      font-size: 0.98rem;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 2px solid var(--navy);
+      background: none;
+      color: var(--navy);
       cursor: pointer;
-      transition: transform 0.12s, box-shadow 0.12s;
-      box-shadow: 0 3px 6px rgba(90, 100, 90, 0.16);
-      letter-spacing: 0.2px;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: transform 0.12s, background 0.12s;
     }
-    .btn:hover  { transform: translateY(-2px); box-shadow: 0 5px 12px rgba(90, 100, 90, 0.22); }
-    .btn:active { transform: scale(0.95); box-shadow: 0 1px 3px rgba(90, 100, 90, 0.14); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; box-shadow: none; }
+    .btn:hover  { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
 
-    #btn-run    { background: var(--teal-light); color: var(--teal-dark); }
-    #btn-upload { background: var(--navy-soft); color: var(--cream-text); }
-    #btn-ports  { background: var(--cream); color: var(--navy); font-size: 0.88rem; }
-    #btn-abort  { background: var(--status-error); color: var(--cream-text); }
+    #btn-ports:hover:not(:disabled) { background: var(--peri-pale); }
+    #btn-run    { background: var(--navy); color: var(--on-navy); }
+    #btn-upload { background: var(--star); border-color: var(--star); color: var(--navy); font-weight: 600; }
+    #btn-abort  { background: var(--c-red); border-color: var(--c-red); color: #fff; font-weight: 600; }
 
     #port-select {
-      padding: 9px 16px;
-      border-radius: 50px;
-      background: var(--cream);
-      color: var(--navy);
-      border: none;
-      font-family: 'Karla', sans-serif;
-      font-weight: 700;
+      font-family: var(--display);
+      font-weight: 500;
       font-size: 0.9rem;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--navy);
+      border: 1px solid var(--line);
       outline: none;
       cursor: pointer;
-      box-shadow: inset 0 0 0 2px rgba(201, 154, 46, 0.35);
-      max-width: 200px;
+      max-width: 220px;
       overflow: hidden;
       text-overflow: ellipsis;
       flex-shrink: 1;
       min-width: 0;
     }
-    #port-select:focus { box-shadow: inset 0 0 0 2px var(--teal); }
+    #port-select:focus { border-color: var(--peri); }
 
     /* ── Main area ── */
-    #main {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-    }
-
-    #blockly-div {
-      flex: 1;
-      height: 100%;
-    }
+    #main { display: flex; flex: 1; overflow: hidden; }
+    #blockly-div { flex: 1; min-height: 0; }
 
     /* ── Right panel ── */
     #panel {
       width: 360px;
-      background: var(--teal-pale) !important;
-      border-left: 3px solid var(--teal-light) !important;
+      background: var(--bg) !important;
+      border-left: 1px solid var(--line) !important;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       flex-shrink: 0;
     }
 
+    /* Segmented pill tabs, like the website's "What we do / How it's built" switch */
     #panel-tabs {
       display: flex;
-      gap: 8px;
-      background: var(--cream);
-      padding: 10px 10px 0;
+      gap: 2px;
+      margin: 14px 14px 0;
+      padding: 4px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
     }
-
     .tab {
       flex: 1;
-      padding: 10px;
+      font-family: var(--display);
+      font-weight: 500;
+      font-size: 0.92rem;
+      padding: 8px 12px;
       text-align: center;
       cursor: pointer;
-      font-weight: 600;
-      font-size: 0.92rem;
-      color: var(--navy-soft);
-      opacity: 0.55;
-      border-radius: 18px 18px 0 0;
-      transition: color 0.2s, opacity 0.2s, background 0.2s;
+      color: var(--muted);
+      border-radius: 999px;
+      transition: color 0.15s, background 0.15s;
     }
-    .tab.active { color: var(--teal-dark); opacity: 1; background: var(--teal-pale); }
+    .tab:not(.active):hover { color: var(--navy); }
+    .tab.active { background: var(--navy); color: var(--on-navy); }
 
-    #panel-content {
-      flex: 1;
-      overflow: auto;
+    #panel-content { flex: 1; overflow: auto; padding: 14px; }
+
+    #code-output, #status-output {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
       padding: 16px;
     }
-
     #code-output {
-      font-family: 'Courier New', monospace;
-      font-size: 0.88rem;
-      color: var(--teal-dark);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--navy);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       line-height: 1.6;
-      background: var(--cream);
-      border-radius: 18px;
-      padding: 16px;
-      box-shadow: 0 2px 8px rgba(120, 150, 140, 0.14);
       display: block;
       max-width: 100%;
     }
-
     #status-output {
-      font-family: 'Karla', sans-serif;
+      font-family: var(--body);
       font-weight: 700;
       font-size: 0.95rem;
-      line-height: 1.9;
-      background: var(--cream);
-      border-radius: 18px;
-      padding: 16px;
-      box-shadow: 0 2px 8px rgba(120, 150, 140, 0.14);
+      line-height: 1.8;
     }
 
     .status-ok    { color: var(--status-ok); }
     .status-error { color: var(--status-error); }
-    .status-info  { color: var(--teal); }
+    .status-info  { color: var(--peri); }
     .status-warn  { color: var(--status-warn); }
 
     /* ── Spinner ── */
     .spinner {
       display: inline-block;
       width: 13px; height: 13px;
-      border: 2px solid var(--teal-light);
-      border-top-color: var(--gold-dark);
+      border: 2px solid var(--line);
+      border-top-color: var(--star);
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       margin-right: 6px;
@@ -226,82 +220,173 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Blockly auto-darkens each block colour for its border stroke — soften it so
-       same-colour blocks are still distinguishable without a harsh dark line */
+    /* Soften Blockly's auto-darkened block borders */
     .blocklyDraggable > .blocklyPath,
-    .blocklyFlyout .blocklyPath {
-      stroke-opacity: 0.35 !important;
-    }
+    .blocklyFlyout .blocklyPath { stroke-opacity: 0.35 !important; }
 
-    /* Fill-in-the-blank fields (numbers, dropdowns) default to plain white — warm them up
-       and round them a bit more for a bubblier pill shape */
+    /* Number / dropdown fields: white pills with a light outline */
     .blocklyFieldRect {
-      fill: var(--cream) !important;
+      fill: var(--surface) !important;
       stroke-opacity: 0.4 !important;
       rx: 8px;
       ry: 8px;
     }
 
-    /* Zelos renders dropdown chip text white (expecting a dark chip fill) —
-       now that the chip itself is cream, the text needs to be dark to match.
-       Blockly injects its own #fff !important rule for this class at runtime,
-       so we need extra specificity (not just source order) to win the tie-break. */
-    #blockly-div .blocklyDropdownText {
-      fill: var(--navy) !important;
-    }
+    /* Zelos draws dropdown text white (for dark chips); our chips are white, so use navy.
+       Extra specificity beats Blockly's runtime #fff !important rule. */
+    #blockly-div .blocklyDropdownText { fill: var(--navy) !important; }
 
-    /* ── Blockly toolbox overrides ──
-       A soft step up from the workspace background (--sky) — enough to read as its own
-       rail without the saturation of --teal-light. Mirrors #panel's right-hand border so
-       the workspace sits symmetrically framed between the two side panels. */
+    /* ── Blockly toolbox ── */
     .blocklyToolboxDiv {
-      background: #C5E7EC !important;
-      border-right: 3px solid var(--teal-light) !important;
+      background: var(--surface) !important;
+      border-right: 1px solid var(--line) !important;
       box-shadow: none;
       width: 210px !important;
       min-width: 210px !important;
       padding-top: 10px !important;
     }
-
-    /* Rounded-rectangle rows (not full pills — at this width:height ratio a true
-       capsule reads as a thin sliver). Matches the 18px corner radius already used
-       on the tabs and code/status bubbles, so it joins that shape family instead. */
     .blocklyToolboxDiv .blocklyTreeRow {
       height: 56px !important;
       padding: 0 14px !important;
       display: flex !important;
       align-items: center !important;
-      border-radius: 18px !important;
+      border-radius: 16px !important;
       margin: 4px 10px !important;
-      transition: background 0.15s, transform 0.15s !important;
+      transition: background 0.15s !important;
     }
-
     .blocklyTreeLabel {
-      font-weight: 600 !important;
+      font-family: var(--display) !important;
+      font-weight: 500 !important;
       font-size: 1.1rem !important;
-      letter-spacing: 0.02em !important;
+      color: var(--navy);
     }
 
-    /* Trash can ships as a grey sprite icon — tint it to match the scrollbar colour
-       via the #trashTint filter (flood + alpha-composite) defined below in the body. */
-    .blocklyTrash image {
-      filter: url(#trashTint);
+    /* Tint the grey raster trash can to periwinkle via #trashTint below */
+    .blocklyTrash image { filter: url(#trashTint); }
+    [hidden] { display: none !important; }
+
+    /* ── Update banner ── */
+    #update-banner {
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 22px;
+      background: #fff4dc;
+      border-bottom: 1px solid #f3dca3;
+      font-family: var(--display); font-size: 0.95rem; color: var(--navy);
+      flex-shrink: 0;
     }
+    #update-banner .spacer { flex: 1; }
+    #update-banner .btn { padding: 6px 16px; font-size: 0.9rem; }
+    #update-download { background: var(--star); border-color: var(--star); font-weight: 600; }
+
+    /* ── Workspace toolbar (file / undo / settings) ── */
+    #work { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    #workbar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+    .wb {
+      font-family: var(--display); font-weight: 500; font-size: 0.88rem;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: var(--surface); color: var(--navy);
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .wb svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .wb:hover:not(:disabled) { background: var(--peri-pale); border-color: var(--peri); }
+    .wb:disabled { opacity: 0.4; cursor: not-allowed; }
+    .wb-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; flex-shrink: 0; }
+    #file-info {
+      flex: 1; min-width: 0;
+      display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+      font-family: var(--display); font-size: 0.88rem; color: var(--muted);
+      white-space: nowrap; padding: 0 4px;
+    }
+    /* The program name doubles as a rename box */
+    #file-name {
+      font: inherit; font-weight: 500; color: var(--navy);
+      background: transparent;
+      border: 1px solid transparent; border-radius: 8px;
+      padding: 4px 8px;
+      min-width: 0; max-width: 280px;
+      text-align: right; text-overflow: ellipsis;
+      cursor: text;
+    }
+    #file-name:hover { border-color: var(--line); }
+    #file-name:focus { outline: none; border-color: var(--peri); background: var(--surface); text-align: left; }
+    .icon-btn { padding: 9px !important; display: inline-grid; place-items: center; }
+    .icon-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #save-state.saved { color: var(--status-ok); }
+
+    /* ── Upload steps ── */
+    .steps { list-style: none; display: grid; gap: 10px; margin-bottom: 14px; font-family: var(--display); font-weight: 500; }
+    .steps li { display: flex; align-items: center; gap: 10px; color: var(--muted); line-height: 1.35; }
+    .steps .dot {
+      width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center;
+      border: 2px solid var(--line); background: var(--surface);
+      font-size: 0.8rem; font-weight: 700;
+    }
+    .steps li.active { color: var(--navy); }
+    .steps li.active .dot { border-color: var(--star); border-top-color: transparent; animation: spin 0.8s linear infinite; }
+    .steps li.done { color: var(--status-ok); }
+    .steps li.done .dot { background: var(--status-ok); border-color: var(--status-ok); color: #fff; }
+    .steps li.failed { color: var(--status-error); }
+    .steps li.failed .dot { background: var(--status-error); border-color: var(--status-error); color: #fff; }
+    .steps small { display: block; font-family: var(--body); font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+    .show-me { color: var(--peri); font-weight: 700; margin-left: 4px; }
+    .show-me:hover { color: var(--navy); }
+    .err-detail { color: var(--status-error); font-family: var(--mono); font-size: 0.72rem; font-weight: 500; white-space: pre-wrap; line-height: 1.5; }
+
+    /* ── Settings dialog ── */
+    #settings {
+      margin: auto;   /* the global reset removes <dialog>'s built-in centring */
+      border: 1px solid var(--line); border-radius: 20px; padding: 0;
+      width: min(460px, calc(100vw - 32px));
+      color: var(--ink); background: var(--surface);
+      box-shadow: 0 20px 60px rgba(27, 42, 92, 0.25);
+    }
+    #settings::backdrop { background: rgba(24, 36, 77, 0.35); }
+    #settings form { padding: 22px 24px; display: grid; gap: 16px; }
+    #settings h2 { font-family: var(--display); font-weight: 600; font-size: 1.3rem; color: var(--navy); }
+    .opt { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; cursor: pointer; }
+    .opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--navy); grid-row: span 2; }
+    .opt b { font-family: var(--display); font-weight: 500; color: var(--navy); }
+    .opt span { font-size: 0.88rem; color: var(--muted); }
+    .settings-foot { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+    #version-info { flex: 1; font-size: 0.85rem; color: var(--muted); }
+    #settings .btn { padding: 7px 16px; font-size: 0.9rem; }
+    #settings-done { background: var(--navy); color: var(--on-navy); }
+
+    /* ── Bigger blocks & text (teacher setting) ── */
+    body.large .btn { font-size: 1.1rem; padding: 12px 24px; }
+    body.large #port-select, body.large .wb { font-size: 1rem; }
+    body.large .tab { font-size: 1.05rem; }
+    body.large #status-output { font-size: 1.1rem; }
+    body.large #code-output { font-size: 0.95rem; }
+    body.large .blocklyTreeLabel { font-size: 1.3rem !important; }
+    body.large .blocklyToolboxDiv .blocklyTreeRow { height: 64px !important; }
   </style>
 </head>
 <body>
   <!-- Hidden SVG filter used to recolour the (grey, raster) trash can icon -->
   <svg width="0" height="0" style="position:absolute">
     <filter id="trashTint" color-interpolation-filters="sRGB">
-      <feFlood flood-color="#8AD0D8" result="tintColor" />
+      <feFlood flood-color="#6f82d2" result="tintColor" />
       <feComposite in="tintColor" in2="SourceGraphic" operator="in" />
     </filter>
   </svg>
 
   <!-- Header / toolbar -->
   <div id="header">
-    <img id="logo" src="assets/logo.png" alt="Starling Robotics logo" />
-    <h1>Starling Robotics</h1>
+    <div class="brand" aria-label="Starling Robotics">
+      <img id="logo" src="assets/mark.png" alt="" />
+      <span class="wordmark"><b>STARLING</b><small>ROBOTICS</small></span>
+    </div>
 
     <select id="port-select">
       <option value="">-- select port --</option>
@@ -311,11 +396,33 @@
     <button class="btn" id="btn-run">Generate Code</button>
     <button class="btn" id="btn-upload">Upload to Car</button>
     <button class="btn" id="btn-abort" style="display:none">Stop Upload</button>
+    <button class="btn icon-btn" id="btn-settings-hdr" title="Settings" aria-label="Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="cars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+  <!-- Shown when a newer version is on GitHub -->
+  <div id="update-banner" hidden>
+    <span>🎉 A new version (<b id="update-version"></b>) is available!</span>
+    <span class="spacer"></span>
+    <button class="btn" id="update-download">Download</button>
+    <button class="btn" id="update-later">Later</button>
   </div>
 
   <!-- Main content -->
   <div id="main">
-    <div id="blockly-div"></div>
+    <div id="work">
+      <div id="workbar">
+        <button class="wb" id="wb-new" title="Start over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button>
+        <button class="wb" id="wb-open" title="Open a saved program"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open</button>
+        <button class="wb" id="wb-save" title="Save to a file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Save</button>
+        <span class="wb-sep"></span>
+        <button class="wb" id="wb-undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+        <button class="wb" id="wb-redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Redo</button>
+        <span id="file-info"><input id="file-name" value="Untitled program" spellcheck="false" autocomplete="off" aria-label="Program name" title="Click to rename your program" /><span id="save-state"></span></span>
+        <button class="wb" id="wb-settings" title="Teacher settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+      </div>
+      <div id="blockly-div"></div>
+    </div>
 
     <div id="panel">
       <div id="panel-tabs">
@@ -328,6 +435,26 @@
       </div>
     </div>
   </div>
+
+  <!-- Teacher settings -->
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Settings</h2>
+      <label class="opt"><input type="checkbox" id="set-show-code" />
+        <b>Show the Arduino code</b><span>Shows the "Generate Code" button and the Arduino Code tab. Turn off for younger kids.</span></label>
+      <label class="opt"><input type="checkbox" id="set-large" />
+        <b>Bigger blocks and text</b><span>Easier to read and drag, especially on small screens or projectors.</span></label>
+      <label class="opt"><input type="checkbox" id="set-toolbar" />
+        <b>Show the file toolbar</b><span>The New, Open, Save, Undo and Redo bar above the blocks. When it's hidden, open Settings from the gear at the top right.</span></label>
+      <label class="opt"><input type="checkbox" id="set-updates" />
+        <b>Check for new versions</b><span>When the app opens, look online for a newer version and offer a download link.</span></label>
+      <div class="settings-foot">
+        <span id="version-info"></span>
+        <button class="btn" type="button" id="check-now">Check now</button>
+        <button class="btn" id="settings-done" value="done">Done</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Blockly XML toolbox (injected by toolbox.js as window.CAR_TOOLBOX) -->
   <script src="../src/ui/renderer.js"></script>

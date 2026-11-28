@@ -4,12 +4,12 @@
   'use strict';
 
   // ── Colour palette ──────────────────────────────────────────────────────────
-  var COLOUR_CONTROL  = '#2F91A3'; // teal
-  var COLOUR_MOVE     = '#E0A93A'; // gold (movement + turns + set speed)
-  var COLOUR_TURN     = '#E0A93A'; // same — merged into Movement
-  var COLOUR_MISC     = '#2F91A3'; // teal (wait — lives in Control)
-  var COLOUR_LOOP     = '#3C6178'; // navy
-  var COLOUR_LIGHT    = '#CC7A52'; // terracotta (LED / lights) — distinct from Movement's gold
+  var COLOUR_CONTROL  = '#6f82d2'; // periwinkle
+  var COLOUR_MOVE     = '#f39a3a'; // car-row orange (movement + turns + set speed)
+  var COLOUR_TURN     = '#f39a3a'; // same — merged into Movement
+  var COLOUR_MISC     = '#6f82d2'; // periwinkle (wait — lives in Control)
+  var COLOUR_LOOP     = '#1b2a5c'; // navy
+  var COLOUR_LIGHT    = '#e8545a'; // car-row red (LED / lights) — distinct from Movement's orange
 
   // ── SVG icon helper ─────────────────────────────────────────────────────────
   function icon(inner, w, h) {

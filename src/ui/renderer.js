@@ -20,11 +20,11 @@
       super();
       this.CORNER_RADIUS = 10;
       // Stock Zelos ships a white dropdown arrow (meant to sit on a dark field
-      // chip); our fields are cream, so swap in a navy arrow to match.
+      // chip); our fields are white, so swap in a navy arrow to match.
       this.FIELD_DROPDOWN_SVG_ARROW_DATAURI = 'data:image/svg+xml;charset=utf-8,' +
         encodeURIComponent(
           '<svg xmlns="http://www.w3.org/2000/svg" width="12.71" height="8.79" viewBox="0 0 12.71 8.79">' +
-          '<path d="M6.36,7.79a1.43,1.43,0,0,1-1-.42L1.42,3.45a1.44,1.44,0,0,1,0-2c0.56-.56,9.31-0.56,9.87,0a1.44,1.44,0,0,1,0,2L7.37,7.37A1.43,1.43,0,0,1,6.36,7.79Z" fill="#204057"/>' +
+          '<path d="M6.36,7.79a1.43,1.43,0,0,1-1-.42L1.42,3.45a1.44,1.44,0,0,1,0-2c0.56-.56,9.31-0.56,9.87,0a1.44,1.44,0,0,1,0,2L7.37,7.37A1.43,1.43,0,0,1,6.36,7.79Z" fill="#1b2a5c"/>' +
           '</svg>'
         );
     }
@@ -39,37 +39,41 @@
   var kidTheme = Blockly.Theme.defineTheme('carKid', {
     base: Blockly.Themes.Classic,
     fontStyle: {
-      family: "'Karla', 'Chalkboard SE', sans-serif",
-      weight: '700',
+      family: "'Lexend', 'Segoe UI', system-ui, sans-serif",
+      weight: '500',
       size: 13,
     },
     componentStyles: {
-      workspaceBackgroundColour: '#EAF6F8',
-      toolboxBackgroundColour: '#C5E7EC',
-      toolboxForegroundColour: '#204057',
-      flyoutBackgroundColour: '#FDF6E3',
-      flyoutForegroundColour: '#204057',
+      workspaceBackgroundColour: '#fbfbfe',
+      toolboxBackgroundColour: '#ffffff',
+      toolboxForegroundColour: '#1b2a5c',
+      flyoutBackgroundColour: '#f6f7fc',
+      flyoutForegroundColour: '#1b2a5c',
       flyoutOpacity: 1,
-      scrollbarColour: '#8AD0D8',
+      scrollbarColour: '#b8c2e6',
       scrollbarOpacity: 0.7,
-      insertionMarkerColour: '#E9C258',
+      insertionMarkerColour: '#f6b432',
       insertionMarkerOpacity: 0.5,
-      cursorColour: '#2F91A3',
+      cursorColour: '#6f82d2',
     },
   });
 
   var workspace = Blockly.inject('blockly-div', {
     toolbox: window.CAR_TOOLBOX,
+    // Load zoom/trash icons from the bundled copy (Blockly's default remote URL is gone, and the app should work offline)
+    media: '../node_modules/blockly/media/',
     renderer: 'kid_zelos',
     scrollbars: true,
     trashcan: true,
     zoom: { controls: true, wheel: true, startScale: 1.0, maxScale: 2, minScale: 0.5 },
-    grid: { spacing: 26, length: 3, colour: '#CBEAEF', snap: true },
+    grid: { spacing: 26, length: 3, colour: '#e6e9f5', snap: true },
     theme: kidTheme,
     sounds: false,
   });
 
-  // Keep the flyout (block palette) at a fixed scale so it doesn't zoom with the workspace
+  // Keep the flyout (block palette) at a fixed scale so it doesn't zoom with the
+  // workspace. The scale only changes with the "Bigger blocks" setting.
+  var flyoutScale = 1;
   (function () {
     var toolbox = workspace.getToolbox();
     if (!toolbox) return;
@@ -78,28 +82,114 @@
     var fw = typeof flyout.getWorkspace === 'function' ? flyout.getWorkspace() : null;
     if (!fw || !fw.setScale) return;
     var _set = fw.setScale.bind(fw);
-    fw.setScale = function () { _set(1); };
+    fw.setScale = function () { _set(flyoutScale); };
   }());
 
-  // Pre-populate workspace with a Start block so kids aren't staring at nothing
-  var startXml = `
-    <xml>
-      <block type="car_start" x="60" y="60"></block>
-    </xml>`;
-  Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(startXml), workspace);
+  // Undo/Redo come from the app's Edit menu (so they also work in number fields);
+  // drop Blockly's own shortcuts so one key press doesn't undo twice.
+  try {
+    Blockly.ShortcutRegistry.registry.unregister(Blockly.ShortcutItems.names.UNDO);
+    Blockly.ShortcutRegistry.registry.unregister(Blockly.ShortcutItems.names.REDO);
+  } catch (_) { /* already gone */ }
+
+  function addStartBlock() {
+    var start = workspace.newBlock('car_start');
+    start.initSvg();
+    start.render();
+    start.moveBy(60, 60);
+    return start;
+  }
+
+  // ── Catch mistakes early ────────────────────────────────────────────────────
+  // Blocks that aren't attached to Start are faded out (disabled). Problems are
+  // explained in the Status panel, with a "Show me" link to the block.
+
+  workspace.addChangeListener(Blockly.Events.disableOrphans);
+
+  // The Start block the program runs from: the top-left-most one.
+  function mainStart() {
+    var tops = workspace.getTopBlocks(true);
+    for (var i = 0; i < tops.length; i++) {
+      if (tops[i].type === 'car_start') return tops[i];
+    }
+    return null;
+  }
+
+  function findProblems() {
+    var problems = [];   // { block, msg, fatal }
+    var start = mainStart();
+
+    if (!start) {
+      problems.push({ block: null, fatal: true,
+        msg: 'There\u2019s no Start block. Drag one in from Control.' });
+    } else if (!start.getNextBlock() || start.getNextBlock().type === 'car_end') {
+      problems.push({ block: start, fatal: true,
+        msg: 'Your program is empty! Snap some blocks under Start.' });
+    }
+
+    workspace.getTopBlocks(false).forEach(function (b) {
+      if (b === start) return;
+      if (b.type === 'car_start') {
+        problems.push({ block: b, msg: 'Only one Start block runs. This one will be skipped.' });
+      } else {
+        problems.push({ block: b, msg: 'This block isn\u2019t connected to Start, so it won\u2019t run.' });
+      }
+    });
+
+    workspace.getAllBlocks(false).forEach(function (b) {
+      if ((b.type === 'car_repeat' || b.type === 'car_loop_forever') && !b.getInputTargetBlock('DO')) {
+        problems.push({ block: b, msg: 'Put some blocks inside this loop.' });
+      }
+    });
+    return problems;
+  }
+
+  // Point at the block with the problem: select it and scroll it into view.
+  function spotlight(block) {
+    if (!block || block.isDisposed()) return;
+    workspace.centerOnBlock(block.id);
+    block.select();
+  }
+
+  var listedProblems = [];   // problems currently listed in the Status panel
+
+  function problemLine(p, cls) {
+    var i = listedProblems.push(p) - 1;
+    return '<span class="' + cls + '">' + (cls === 'status-error' ? '⚠ ' : '• ') + escHtml(p.msg)
+      + (p.block ? ' <a href="#" class="show-me" data-problem="' + i + '">Show me</a>' : '') + '</span>';
+  }
+
+  // "Show me" links in the Status panel jump to the block
+  document.getElementById('status-output').addEventListener('click', function (e) {
+    var link = e.target.closest('.show-me');
+    if (!link) return;
+    e.preventDefault();
+    var p = listedProblems[+link.dataset.problem];
+    if (p) spotlight(p.block);
+  });
+
+  // Returns false (and explains) if the program can't be built yet.
+  function checkProgram() {
+    listedProblems = [];
+    var problems = findProblems();
+    var fatal = problems.filter(function (p) { return p.fatal; })[0];
+    if (fatal) {
+      clearStatus();
+      log(problemLine(fatal, 'status-error'));
+      spotlight(fatal.block);
+      return false;
+    }
+    if (problems.length) {
+      log('<span class="status-warn">Heads up! Your program will still run, but:</span>');
+      problems.forEach(function (p) { log(problemLine(p, 'status-warn')); });
+    }
+    return true;
+  }
 
   // ── AST extraction ──────────────────────────────────────────────────────────
 
   function workspaceToAST() {
-    // Find the start block (hat block with no previous)
-    var allBlocks = workspace.getAllBlocks(false);
-    var startBlock = null;
-    for (var i = 0; i < allBlocks.length; i++) {
-      if (allBlocks[i].type === 'car_start') {
-        startBlock = allBlocks[i];
-        break;
-      }
-    }
+    var startBlock = mainStart();
     if (!startBlock) {
       throw new Error('No Start block found. Drag a Start block onto the workspace.');
     }
@@ -328,6 +418,8 @@
   // ── Generate Code (code preview) ──────────────────────────────────────────
 
   document.getElementById('btn-run').addEventListener('click', async function () {
+    clearStatus();
+    if (!checkProgram()) return;
     var ast;
     try {
       ast = workspaceToAST();
@@ -354,7 +446,43 @@
 
   // ── Upload to Car ───────────────────────────────────────────────────────────
 
+  // ── Upload progress steps ──────────────────────────────────────────────────
+
+  var STEPS = [
+    { id: 'prepare', label: 'Getting ready' },
+    { id: 'compile', label: 'Building your code' },
+    { id: 'upload',  label: 'Sending to the car' },
+    { id: 'done',    label: 'Done!' },
+  ];
+  var stepState = { current: 'prepare', firstTime: false, failed: false, stopped: false };
+
+  function renderSteps() {
+    var idx = STEPS.findIndex(function (s) { return s.id === stepState.current; });
+    var html = '<ol class="steps" id="steps">' + STEPS.map(function (s, i) {
+      var cls = i < idx || (stepState.current === 'done') ? 'done'
+              : i === idx ? (stepState.failed || stepState.stopped ? 'failed' : 'active') : '';
+      var mark = cls === 'done' ? '✓' : cls === 'failed' ? (stepState.stopped ? '■' : '!') : (cls === 'active' ? '' : String(i + 1));
+      var label = s.label;
+      if (s.id === 'prepare' && stepState.firstTime) {
+        label += '<small>First time on this computer: downloading the Arduino tools. This can take a few minutes.</small>';
+      }
+      return '<li class="' + cls + '"><span class="dot">' + mark + '</span><span>' + label + '</span></li>';
+    }).join('') + '</ol>';
+    var el = document.getElementById('steps');
+    if (el) el.outerHTML = html;
+    else statusOutput.insertAdjacentHTML('afterbegin', html);
+    showTab('status');
+  }
+
+  window.electronAPI.onUploadProgress(function (step) {
+    if (step === 'tools') { stepState.firstTime = true; step = 'prepare'; }
+    stepState.current = step;
+    renderSteps();
+  });
+
   document.getElementById('btn-upload').addEventListener('click', async function () {
+    clearStatus();
+    if (!checkProgram()) return;
     var ast;
     try {
       ast = workspaceToAST();
@@ -375,9 +503,8 @@
     btnUpload.style.display = 'none';
     btnAbort.style.display = '';
     btnAbort.disabled = false;
-    clearStatus();
-    log('<span class="status-info"><span class="spinner"></span>Compiling and uploading…</span>');
-    log('<span class="status-info">(The very first upload on a computer can take a few minutes while it downloads the Arduino tools.)</span>');
+    stepState = { current: 'prepare', firstTime: false, failed: false, stopped: false };
+    renderSteps();
 
     var result;
     try {
@@ -390,16 +517,18 @@
     btnUpload.style.display = '';
 
     if (result.aborted) {
-      log('<span class="status-warn">■ Upload stopped. Check the port, then try again.</span>');
+      stepState.stopped = true;
+      renderSteps();
+      log('<span class="status-warn">Upload stopped. Check the port, then try again.</span>');
     } else if (result.ok) {
-      log('<span class="status-ok">✔ Upload complete! Your car is ready to run.</span>');
-      if (result.message) {
-        log('<span class="status-info">' + escHtml(result.message) + '</span>');
-      }
+      stepState.current = 'done';
+      renderSteps();
+      log('<span class="status-ok">✔ Your car is ready to run!</span>');
     } else {
-      log('<span class="status-error">✖ Upload failed:</span>');
-      log('<pre style="color:#ef9a9a;font-size:0.75rem">' + escHtml(result.error) + '</pre>');
-      log('<span class="status-warn">Tip: Check that the correct port is selected.</span>');
+      stepState.failed = true;
+      renderSteps();
+      log('<span class="status-error">That didn\u2019t work:</span>');
+      log('<pre class="err-detail">' + escHtml(result.error) + '</pre>');
     }
 
     setButtons(true);
@@ -419,9 +548,327 @@
 
   btnAbort.addEventListener('click', function () {
     btnAbort.disabled = true;
-    log('<span class="status-info">Stopping…</span>');
     window.electronAPI.abortUpload();
   });
+
+  // ── Saving, opening & auto-save ─────────────────────────────────────────────
+
+  var AUTOSAVE_KEY = 'starling.autosave.v1';
+  var SETTINGS_KEY = 'starling.settings.v1';
+  var FILE_FORMAT  = 'starling-program';
+
+  var currentPath = null;   // file the program was last opened from / saved to
+  var untitledName = '';    // name typed in before the program is first saved
+  var dirty = false;        // changed since last save to that file
+  var loading = false;      // ignore change events while loading a program
+
+  var fileNameEl = document.getElementById('file-name');
+  var saveStateEl = document.getElementById('save-state');
+  var btnUndo = document.getElementById('wb-undo');
+  var btnRedo = document.getElementById('wb-redo');
+
+  function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} }
+  function recall(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } }
+
+  function baseName(p) {
+    return p ? p.split(/[\\/]/).pop().replace(/\.starling$/i, '') : '';
+  }
+
+  function displayName() {
+    return baseName(currentPath) || untitledName || 'Untitled program';
+  }
+
+  function updateFileInfo(justSaved) {
+    var name = displayName();
+    if (document.activeElement !== fileNameEl) fileNameEl.value = name;
+    fileNameEl.size = Math.max(8, Math.min(40, name.length + 1));
+    saveStateEl.className = justSaved ? 'saved' : '';
+    saveStateEl.textContent = justSaved ? '✓ Saved' : (dirty && currentPath ? '· not saved to file yet' : '');
+    document.title = name + ' — Starling Robotics';
+  }
+
+  function updateUndoButtons() {
+    btnUndo.disabled = workspace.getUndoStack().length === 0;
+    btnRedo.disabled = workspace.getRedoStack().length === 0;
+  }
+
+  function serialize() {
+    return { format: FILE_FORMAT, version: 1, workspace: Blockly.serialization.workspaces.save(workspace) };
+  }
+
+  function loadProgram(data) {
+    if (!data || data.format !== FILE_FORMAT || typeof data.workspace !== 'object') {
+      throw new Error('This doesn’t look like a Starling program file.');
+    }
+    var backup = Blockly.serialization.workspaces.save(workspace);
+    loading = true;
+    try {
+      Blockly.serialization.workspaces.load(data.workspace, workspace);
+    } catch (e) {
+      Blockly.serialization.workspaces.load(backup, workspace);
+      throw new Error('This program uses blocks this app doesn’t know, so it couldn’t be opened.');
+    } finally {
+      loading = false;
+    }
+    workspace.clearUndo();
+  }
+
+  var autosaveTimer = null;
+  function autosaveSoon() {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(function () {
+      store(AUTOSAVE_KEY, { program: serialize(), path: currentPath, name: untitledName, dirty: dirty });
+    }, 400);
+  }
+
+  workspace.addChangeListener(function (e) {
+    updateUndoButtons();
+    if (e.isUiEvent || loading) return;
+    if (!dirty) { dirty = true; updateFileInfo(); }
+    autosaveSoon();
+  });
+
+  async function saveProgram(saveAs) {
+    var result = await window.electronAPI.saveFile({
+      content: JSON.stringify(serialize(), null, 2),
+      filePath: currentPath,
+      saveAs: !!saveAs,
+      suggestedName: baseName(currentPath) || untitledName || 'My program',
+    });
+    if (result.ok) {
+      currentPath = result.filePath;
+      untitledName = '';
+      dirty = false;
+      updateFileInfo(true);
+      autosaveSoon();
+      setTimeout(function () { if (!dirty) updateFileInfo(); }, 2500);
+    } else if (!result.canceled) {
+      clearStatus();
+      log('<span class="status-error">⚠ Couldn’t save: ' + escHtml(result.error) + '</span>');
+    }
+  }
+
+  function okToReplace(what) {
+    if (!dirty || !mainStart() || workspace.getAllBlocks(false).length <= 1) return true;
+    return window.confirm(what + '\n\nYour current program hasn’t been saved to a file. '
+      + 'It will be replaced (you can still Undo after starting over).');
+  }
+
+  async function openProgram() {
+    if (!okToReplace('Open a different program?')) return;
+    var result = await window.electronAPI.openFile();
+    if (result.canceled) return;
+    try {
+      if (!result.ok) throw new Error(result.error);
+      loadProgram(JSON.parse(result.content));
+      currentPath = result.filePath;
+      untitledName = '';
+      dirty = false;
+      updateFileInfo();
+      autosaveSoon();
+      workspace.scrollCenter();
+    } catch (e) {
+      clearStatus();
+      log('<span class="status-error">⚠ Couldn’t open that file. ' + escHtml(e.message) + '</span>');
+    }
+  }
+
+  function newProgram() {
+    if (!window.confirm('Start over with a new, empty program?'
+        + (dirty && currentPath ? '\n\nChanges that aren’t saved to your file will be cleared.' : '')
+        + '\n\n(You can press Undo to get it back.)')) return;
+    Blockly.Events.setGroup(true);
+    workspace.clear();
+    addStartBlock();
+    Blockly.Events.setGroup(false);
+    currentPath = null;
+    untitledName = '';
+    dirty = false;
+    updateFileInfo();
+    autosaveSoon();
+  }
+
+  // ── Rename by typing in the name box ────────────────────────────────────────
+
+  function cleanName(name) {
+    return String(name || '').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.]+/, '').trim().slice(0, 80);
+  }
+
+  var renaming = false;
+  async function commitName() {
+    if (renaming) return;
+    var name = cleanName(fileNameEl.value);
+    if (!name || name === displayName()) { updateFileInfo(); return; }
+    if (currentPath) {
+      renaming = true;
+      var r = await window.electronAPI.renameFile({ filePath: currentPath, newName: name });
+      renaming = false;
+      if (r.ok) {
+        currentPath = r.filePath;
+      } else if (r.missing) {
+        currentPath = null;          // file is gone: keep the name, save again later
+        untitledName = name;
+      } else {
+        clearStatus();
+        log('<span class="status-error">⚠ Couldn\u2019t rename: ' + escHtml(r.error) + '</span>');
+      }
+    } else {
+      untitledName = name;
+    }
+    updateFileInfo();
+    autosaveSoon();
+  }
+
+  fileNameEl.addEventListener('focus', function () { fileNameEl.select(); });
+  fileNameEl.addEventListener('input', function () {
+    fileNameEl.size = Math.max(8, Math.min(40, fileNameEl.value.length + 1));
+  });
+  fileNameEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); fileNameEl.blur(); }
+    else if (e.key === 'Escape') { fileNameEl.value = displayName(); fileNameEl.blur(); }
+  });
+  fileNameEl.addEventListener('blur', commitName);
+
+  function undoRedo(redo) {
+    var a = document.activeElement;
+    // Inside a number box, undo the typing instead of the last block move
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) {
+      document.execCommand(redo ? 'redo' : 'undo');
+      return;
+    }
+    Blockly.hideChaff();
+    workspace.undo(!!redo);
+  }
+
+  var isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+  var mod = isMac ? '⌘' : 'Ctrl+';
+  document.getElementById('wb-new').title  = 'Start over (' + mod + 'N)';
+  document.getElementById('wb-open').title = 'Open a saved program (' + mod + 'O)';
+  document.getElementById('wb-save').title = 'Save to a file (' + mod + 'S)';
+  btnUndo.title = 'Undo (' + mod + 'Z)';
+  btnRedo.title = 'Redo (' + (isMac ? '⇧⌘Z' : 'Ctrl+Shift+Z') + ')';
+
+  document.getElementById('wb-new').addEventListener('click', newProgram);
+  document.getElementById('wb-open').addEventListener('click', openProgram);
+  document.getElementById('wb-save').addEventListener('click', function () { saveProgram(false); });
+  btnUndo.addEventListener('click', function () { undoRedo(false); });
+  btnRedo.addEventListener('click', function () { undoRedo(true); });
+
+  window.electronAPI.onMenu(function (cmd) {
+    if (document.getElementById('settings').open) return;
+    if (cmd === 'new') newProgram();
+    else if (cmd === 'open') openProgram();
+    else if (cmd === 'save') saveProgram(false);
+    else if (cmd === 'saveAs') saveProgram(true);
+    else if (cmd === 'undo') undoRedo(false);
+    else if (cmd === 'redo') undoRedo(true);
+    else if (cmd === 'settings') openSettings();
+  });
+
+  // ── Teacher settings ────────────────────────────────────────────────────────
+
+  var DEFAULT_SETTINGS = { showCode: true, large: false, checkUpdates: true, showToolbar: true };
+  var settings = Object.assign({}, DEFAULT_SETTINGS, recall(SETTINGS_KEY) || {});
+  var settingsDialog = document.getElementById('settings');
+  var setShowCode = document.getElementById('set-show-code');
+  var setLarge    = document.getElementById('set-large');
+  var setUpdates  = document.getElementById('set-updates');
+  var setToolbar  = document.getElementById('set-toolbar');
+
+  function applySettings() {
+    document.getElementById('btn-run').hidden = !settings.showCode;
+    document.querySelector('.tab[data-tab="code"]').hidden = !settings.showCode;
+    if (!settings.showCode) showTab('status');
+
+    document.getElementById('workbar').hidden = !settings.showToolbar;
+    document.getElementById('btn-settings-hdr').hidden = settings.showToolbar;
+
+    document.body.classList.toggle('large', settings.large);
+    flyoutScale = settings.large ? 1.3 : 1;
+    workspace.setScale(settings.large ? 1.3 : 1);
+    var toolbox = workspace.getToolbox();
+    if (toolbox && toolbox.getFlyout() && toolbox.getFlyout().isVisible()) toolbox.refreshSelection();
+    Blockly.svgResize(workspace);
+  }
+
+  function openSettings() {
+    if (settingsDialog.open) return;
+    setShowCode.checked = settings.showCode;
+    setLarge.checked = settings.large;
+    setUpdates.checked = settings.checkUpdates;
+    setToolbar.checked = settings.showToolbar;
+    settingsDialog.showModal();
+  }
+  document.getElementById('wb-settings').addEventListener('click', openSettings);
+  document.getElementById('btn-settings-hdr').addEventListener('click', openSettings);
+  [setShowCode, setLarge, setUpdates, setToolbar].forEach(function (el) {
+    el.addEventListener('change', function () {
+      settings = { showCode: setShowCode.checked, large: setLarge.checked,
+                   checkUpdates: setUpdates.checked, showToolbar: setToolbar.checked };
+      store(SETTINGS_KEY, settings);
+      applySettings();
+    });
+  });
+
+  // ── Version & update notice ─────────────────────────────────────────────────
+
+  var versionInfo = document.getElementById('version-info');
+  var banner = document.getElementById('update-banner');
+  var latestUrl = null;
+
+  window.electronAPI.getVersion().then(function (v) {
+    versionInfo.textContent = 'Starling Robotics version ' + v;
+  });
+
+  async function checkForUpdate(manual) {
+    if (manual) versionInfo.textContent = 'Checking…';
+    var r = await window.electronAPI.checkForUpdate();
+    if (r.ok && r.newer) {
+      latestUrl = r.url;
+      document.getElementById('update-version').textContent = r.latest;
+      banner.hidden = false;
+      Blockly.svgResize(workspace);
+    }
+    if (manual) {
+      var v = await window.electronAPI.getVersion();
+      versionInfo.textContent = !r.ok ? 'Couldn’t check (are you online?)'
+        : r.newer ? 'Version ' + r.latest + ' is available!'
+        : 'Version ' + v + ' is the newest.';
+    }
+  }
+
+  document.getElementById('check-now').addEventListener('click', function () { checkForUpdate(true); });
+  document.getElementById('update-download').addEventListener('click', function () {
+    if (latestUrl) window.electronAPI.openRelease(latestUrl);
+  });
+  document.getElementById('update-later').addEventListener('click', function () {
+    banner.hidden = true;
+    Blockly.svgResize(workspace);
+  });
+
+  // ── Startup ─────────────────────────────────────────────────────────────────
+
+  // Reopen whatever was on screen last time; otherwise start with a Start block.
+  (function restore() {
+    var saved = recall(AUTOSAVE_KEY);
+    if (saved && saved.program) {
+      try {
+        loadProgram(saved.program);
+        currentPath = saved.path || null;
+        untitledName = saved.name || '';
+        dirty = !!saved.dirty;
+      } catch (_) {
+        workspace.clear();
+      }
+    }
+    if (!workspace.getAllBlocks(false).length) addStartBlock();
+    workspace.clearUndo();
+  }());
+
+  applySettings();
+  updateFileInfo();
+  updateUndoButtons();
+  if (settings.checkUpdates) setTimeout(function () { checkForUpdate(false); }, 3000);
 
   // Scan for the car as soon as the app opens
   updateButtons();

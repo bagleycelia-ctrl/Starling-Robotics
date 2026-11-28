@@ -1,9 +1,10 @@
 {
   "name": "starling-robotics",
   "productName": "Starling Robotics",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Block-based programming for Arduino robot car",
   "main": "electron/main.js",
+  "updateRepo": "bagleycelia-ctrl/Starling-Robotics",
   "scripts": {
     "start": "node scripts/start.js",
     "fetch-arduino-cli": "node scripts/fetch-arduino-cli.js",
@@ -44,7 +45,7 @@
         }
       ],
       "category": "public.app-category.education",
-      "icon": "electron/assets/logo.png",
+      "icon": "build/icon.png",
       "identity": "-",
       "hardenedRuntime": false,
       "extraResources": [
@@ -66,7 +67,7 @@
           ]
         }
       ],
-      "icon": "electron/assets/logo.png",
+      "icon": "build/icon.png",
       "extraResources": [
         {
           "from": "vendor/arduino-cli/win32-${arch}",

@@ -239,20 +239,23 @@ function abortUpload() {
  * @param {string} code   Complete .ino source
  * @param {string} port   Serial port, e.g. /dev/cu.usbserial-1420
  * @param {string} fqbn   Fully-qualified board name, e.g. arduino:avr:nano:cpu=atmega328
+ * @param {(step: 'prepare'|'tools'|'compile'|'upload') => void} [onProgress]
+ *                        Called as each stage starts ('tools' only on first-time setup)
  * @returns {string} Success message
  */
-async function upload(code, port, fqbn) {
+async function upload(code, port, fqbn, onProgress) {
   if (currentJob) throw new Error('An upload is already in progress.');
   const job = { aborted: false, children: new Set() };
   currentJob = job;
   try {
-    return await doUpload(job, code, port, fqbn);
+    return await doUpload(job, code, port, fqbn, onProgress || (() => {}));
   } finally {
     currentJob = null;
   }
 }
 
-async function doUpload(job, code, port, fqbn) {
+async function doUpload(job, code, port, fqbn, progress) {
+  progress('prepare');
   const cli = await findCLI();
   if (job.aborted) throw abortError();
   const sketchDir = writeSketch(code);
@@ -268,6 +271,7 @@ async function doUpload(job, code, port, fqbn) {
     if (err.aborted) throw err;
   }
   if (!installed) {
+    progress('tools');
     try {
       await run(job, cli, ['core', 'update-index'], 180000);
       await run(job, cli, ['core', 'install', 'arduino:avr'], 900000);
@@ -282,6 +286,7 @@ async function doUpload(job, code, port, fqbn) {
   }
 
   // ── 2. Compile ──────────────────────────────────────────────────────────
+  progress('compile');
   try {
     await run(job, cli, ['compile', '--fqbn', fqbn, sketchDir], 120000);
   } catch (err) {
@@ -293,6 +298,7 @@ async function doUpload(job, code, port, fqbn) {
   }
 
   // ── 3. Upload ───────────────────────────────────────────────────────────
+  progress('upload');
   let uploadOut;
   try {
     uploadOut = await run(job, cli, ['upload', '-p', port, '--fqbn', fqbn, sketchDir], 60000);
