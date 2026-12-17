@@ -3,6 +3,10 @@
 (function () {
   'use strict';
 
+  // Everything below runs inside startApp(), which waits for the Lexend font (see the
+  // bottom of this file).
+  function startApp() {
+
   // ── Blockly workspace ───────────────────────────────────────────────────────
 
   // Snap radius for connecting blocks. Widening this beyond stock Blockly's default
@@ -874,4 +878,25 @@
   updateButtons();
   refreshPorts(false);
 
+  }
+
+  // Blockly measures each block's text once, when it first draws the block. The app's
+  // fonts use font-display: swap, so if Blockly starts before Lexend has loaded it sizes
+  // the blocks for the fallback font, and the wider Lexend text then gets cut off
+  // ("Move forward for ... seconds" etc.). Wait for the block font before starting,
+  // with a timeout so a missing font can never stop the app from opening.
+  var started = false;
+  function go() {
+    if (started) return;
+    started = true;
+    startApp();
+  }
+  if (document.fonts && document.fonts.load) {
+    Promise.all(['500', '600', '700'].map(function (w) {
+      return document.fonts.load(w + " 13px 'Lexend'");
+    })).then(go, go);
+    setTimeout(go, 3000);
+  } else {
+    go();
+  }
 })();
