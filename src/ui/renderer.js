@@ -48,17 +48,17 @@
       size: 13,
     },
     componentStyles: {
-      workspaceBackgroundColour: '#fbfbfe',
+      workspaceBackgroundColour: '#ffffff',
       toolboxBackgroundColour: '#ffffff',
       toolboxForegroundColour: '#1b2a5c',
-      flyoutBackgroundColour: '#f6f7fc',
+      flyoutBackgroundColour: '#f2f5fe',
       flyoutForegroundColour: '#1b2a5c',
       flyoutOpacity: 1,
-      scrollbarColour: '#b8c2e6',
+      scrollbarColour: '#c9d1ee',
       scrollbarOpacity: 0.7,
       insertionMarkerColour: '#f6b432',
       insertionMarkerOpacity: 0.5,
-      cursorColour: '#6f82d2',
+      cursorColour: '#5a6cc0',
     },
   });
 
