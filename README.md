@@ -4,11 +4,11 @@ A block-based programming app for controlling an Arduino robot car using Blockly
 
 ## Download
 
-| Your computer | Download (v1.1.0) |
+| Your computer | Download (v1.2.0) |
 |---|---|
-| Mac with an Apple chip (M1 or newer) | [mac-arm64.dmg](https://github.com/bagleycelia-ctrl/Starling-Robotics/releases/download/v1.1.0/Starling.Robotics-1.1.0-mac-arm64.dmg) |
-| Mac with an Intel chip | [mac-x64.dmg](https://github.com/bagleycelia-ctrl/Starling-Robotics/releases/download/v1.1.0/Starling.Robotics-1.1.0-mac-x64.dmg) |
-| Windows 10 or 11 | [win-x64.exe](https://github.com/bagleycelia-ctrl/Starling-Robotics/releases/download/v1.1.0/Starling.Robotics-1.1.0-win-x64.exe) |
+| Mac with an Apple chip (M1 or newer) | [mac-arm64.dmg](https://github.com/bagleycelia-ctrl/Starling-Robotics/releases/download/v1.2.0/Starling.Robotics-1.2.0-mac-arm64.dmg) |
+| Mac with an Intel chip | [mac-x64.dmg](https://github.com/bagleycelia-ctrl/Starling-Robotics/releases/download/v1.2.0/Starling.Robotics-1.2.0-mac-x64.dmg) |
+| Windows 10 or 11 | [win-x64.exe](https://github.com/bagleycelia-ctrl/Starling-Robotics/releases/download/v1.2.0/Starling.Robotics-1.2.0-win-x64.exe) |
 
 Not sure which Mac you have? Apple menu → **About This Mac**. For install steps and newer versions, see the [latest release](https://github.com/bagleycelia-ctrl/Starling-Robotics/releases/latest).
 
