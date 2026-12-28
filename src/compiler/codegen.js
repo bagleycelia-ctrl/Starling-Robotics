@@ -45,28 +45,28 @@ void setSpeed(int level) {
   else                 motorSpeed = 255;
 }
 
-void moveForward(int ms) {
+void moveForward(unsigned long ms) {
   analogWrite(AIN1, motorSpeed); digitalWrite(AIN2, LOW);
   analogWrite(BIN2, motorSpeed); digitalWrite(BIN1, LOW);
   delay(ms);
   stopMotors();
 }
 
-void moveBackward(int ms) {
+void moveBackward(unsigned long ms) {
   analogWrite(AIN2, motorSpeed); digitalWrite(AIN1, LOW);
   analogWrite(BIN1, motorSpeed); digitalWrite(BIN2, LOW);
   delay(ms);
   stopMotors();
 }
 
-void turnLeft(int ms) {
+void turnLeft(unsigned long ms) {
   analogWrite(AIN1, 255); digitalWrite(AIN2, LOW);
   analogWrite(BIN1, 255); digitalWrite(BIN2, LOW);
   delay(ms);
   stopMotors();
 }
 
-void turnRight(int ms) {
+void turnRight(unsigned long ms) {
   analogWrite(AIN2, 255); digitalWrite(AIN1, LOW);
   analogWrite(BIN2, 255); digitalWrite(BIN1, LOW);
   delay(ms);
