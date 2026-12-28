@@ -87,6 +87,83 @@
     if (!fw || !fw.setScale) return;
     var _set = fw.setScale.bind(fw);
     fw.setScale = function () { _set(flyoutScale); };
+    // The panel's width must use the same scale, or it stretches when zooming in
+    flyout.getFlyoutScale = function () { return flyoutScale; };
+  }());
+
+  // When a category opens, tint the flyout with a pastel of that category's colour and
+  // slide the program out from under it. Closing the menu slides the program back.
+  var FLYOUT_GAP = 24;       // px between the flyout and the nearest block
+  var flyoutShift = 0;       // how far the program has been pushed right
+  var shiftedScrollX = 0;    // where that left the workspace
+  var pressedBlock = false;  // was the last press on a block (program or flyout)?
+
+  // Blockly only lets the program's left edge scroll to the middle of the view, which
+  // isn't far enough to clear a wide flyout in a small window. Allow a full view width.
+  (function () {
+    var metrics = workspace.getMetricsManager();
+    var padded = metrics.getPaddedContent_.bind(metrics);
+    metrics.getPaddedContent_ = function (view, content) {
+      var edges = padded(view, content);
+      edges.left = Math.min(edges.left, content.left - view.width);
+      return edges;
+    };
+  }());
+
+  function clearFlyout() {
+    var svg = workspace.getToolbox().getFlyout().getWorkspace().getParentSvg();
+    var flyoutBox = svg.getBoundingClientRect();
+    var view = workspace.getParentSvg().getBoundingClientRect();
+    var rects = workspace.getTopBlocks(false).map(function (b) {
+      return b.getSvgRoot().getBoundingClientRect();
+    }).filter(function (r) { return r.bottom > view.top && r.top < view.bottom; });
+
+    // Pushing right can bring blocks in from off the left edge, so repeat until
+    // nothing on screen is under the flyout.
+    var push = 0, last;
+    do {
+      last = push;
+      rects.forEach(function (r) {
+        if (r.right + last > flyoutBox.left && r.left + last < view.right) {
+          push = Math.max(push, flyoutBox.right + FLYOUT_GAP - r.left);
+        }
+      });
+    } while (push > last);
+    if (!push) return;   // nothing in the way (or no blocks on screen)
+    var before = workspace.scrollX;
+    workspace.scroll(before + push, workspace.scrollY);
+    shiftedScrollX = workspace.scrollX;
+    flyoutShift += shiftedScrollX - before;
+  }
+
+  function restoreShift() {
+    // Leave the view alone if a block is being pressed or dragged (it would jump out
+    // from under the pointer), or if the workspace was scrolled in the meantime.
+    if (flyoutShift && !pressedBlock && Math.abs(workspace.scrollX - shiftedScrollX) < 1) {
+      workspace.scroll(workspace.scrollX - flyoutShift, workspace.scrollY);
+    }
+    flyoutShift = 0;
+  }
+
+  document.getElementById('blockly-div').addEventListener('pointerdown', function (e) {
+    pressedBlock = !!e.target.closest('.blocklyDraggable, .blocklyFlyout');
+  }, true);
+
+  (function () {
+    var toolbox = workspace.getToolbox();
+    var flyout = toolbox.getFlyout();
+    var select = toolbox.setSelectedItem.bind(toolbox);
+    toolbox.setSelectedItem = function (item) {
+      var category = item && window.CAR_TOOLBOX.contents.filter(function (c) {
+        return c.name === item.getName();
+      })[0];
+      if (category) {
+        flyout.getWorkspace().getParentSvg().style.setProperty('--category', category.colour);
+      }
+      select(item);
+      restoreShift();   // when switching categories, start over: flyout widths differ
+      if (flyout.isVisible()) clearFlyout();
+    };
   }());
 
   // Undo/Redo come from the app's Edit menu (so they also work in number fields);
@@ -151,6 +228,7 @@
   // Point at the block with the problem: select it and scroll it into view.
   function spotlight(block) {
     if (!block || block.isDisposed()) return;
+    Blockly.hideChaff();   // close the block menu so it can't cover the block
     workspace.centerOnBlock(block.id);
     block.select();
   }
@@ -664,6 +742,7 @@
     if (result.canceled) return;
     try {
       if (!result.ok) throw new Error(result.error);
+      Blockly.hideChaff();
       loadProgram(JSON.parse(result.content));
       currentPath = result.filePath;
       untitledName = '';
@@ -681,6 +760,7 @@
     if (!window.confirm('Start over with a new, empty program?'
         + (dirty && currentPath ? '\n\nChanges that aren’t saved to your file will be cleared.' : '')
         + '\n\n(You can press Undo to get it back.)')) return;
+    Blockly.hideChaff();
     Blockly.Events.setGroup(true);
     workspace.clear();
     addStartBlock();
@@ -791,7 +871,10 @@
     flyoutScale = settings.large ? 1.3 : 1;
     workspace.setScale(settings.large ? 1.3 : 1);
     var toolbox = workspace.getToolbox();
-    if (toolbox && toolbox.getFlyout() && toolbox.getFlyout().isVisible()) toolbox.refreshSelection();
+    if (toolbox && toolbox.getFlyout() && toolbox.getFlyout().isVisible()) {
+      toolbox.refreshSelection();
+      clearFlyout();
+    }
     Blockly.svgResize(workspace);
   }
 

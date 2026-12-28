@@ -227,6 +227,11 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 .blocklyDropDownDiv .blocklyMenuItem, .blocklyDropDownDiv .blocklyMenuItemContent { color: #fff !important; font-family: var(--display); }
 .blocklyDropDownDiv .blocklyMenuItemHighlight { background: rgba(255, 255, 255, .22); }
 
+/* Flyout: a pastel of the open category's colour (--category is set in renderer.js) */
+#blockly-div .blocklyFlyoutBackground {
+  fill: color-mix(in srgb, var(--category, var(--peri)) 13%, white) !important;
+}
+
 /* The "Create variable" button */
 #blockly-div .blocklyFlyoutButtonBackground { fill: var(--surface); stroke: var(--navy); stroke-width: 1.5px; }
 #blockly-div .blocklyFlyoutButtonShadow { fill: none; }
